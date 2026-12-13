@@ -7,15 +7,14 @@ export default function Hero() {
       <div className={styles.content}>
         <div className={styles.badge}>
           <span className={styles.badgeDot} />
-          AI-Powered Predictions
+          Synthetic training data
         </div>
         <h1 className={styles.title}>
-          Predict Train Delays<br />
-          <span className={styles.titleAccent}>Before They Happen</span>
+          Explore train delays<br />
+          <span className={styles.titleAccent}>with a random forest</span>
         </h1>
         <p className={styles.subtitle}>
-          Enter your journey details and our Random Forest model will estimate your delay
-          based on historical patterns, route distance, and peak-hour traffic.
+          Change the departure time, distance and previous delay to see how a model responds. The demo uses simulated journeys.
         </p>
         <a href="#predictor" className={styles.cta}>
           Try the Predictor
@@ -26,18 +25,18 @@ export default function Hero() {
       </div>
       <div className={styles.stats}>
         <div className={styles.stat}>
-          <span className={styles.statValue}>200</span>
-          <span className={styles.statLabel}>Decision Trees</span>
+          <span className={styles.statValue}>4</span>
+          <span className={styles.statLabel}>Journey inputs</span>
         </div>
         <div className={styles.statDivider} />
         <div className={styles.stat}>
           <span className={styles.statValue}>6</span>
-          <span className={styles.statLabel}>Input Features</span>
+          <span className={styles.statLabel}>Model features</span>
         </div>
         <div className={styles.statDivider} />
         <div className={styles.stat}>
-          <span className={styles.statValue}>5k+</span>
-          <span className={styles.statLabel}>Training Samples</span>
+          <span className={styles.statValue}>5,000</span>
+          <span className={styles.statLabel}>Synthetic journeys</span>
         </div>
       </div>
     </section>

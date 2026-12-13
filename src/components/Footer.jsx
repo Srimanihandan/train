@@ -5,10 +5,10 @@ export default function Footer() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <p className={styles.text}>
-          RailPredict — Random Forest model with 200 trees &amp; 6 features.
+          RailPredict · Random forest regression with six features.
         </p>
         <p className={styles.subtext}>
-          Estimates are for informational purposes only and may vary from actual delays.
+          Check the railway operator for live running information.
         </p>
       </div>
     </footer>

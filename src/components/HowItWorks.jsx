@@ -14,12 +14,12 @@ const steps = [
   {
     number: "03",
     title: "Random Forest Inference",
-    description: "200 decision trees vote on the most likely delay based on patterns learned from thousands of historical journeys.",
+    description: "The model averages tree estimates. The API uses 200 trees and the browser demo uses eight. Both examples learn from simulated journeys.",
   },
   {
     number: "04",
     title: "Receive Your Prediction",
-    description: "Get an estimated delay in minutes along with a severity rating and confidence note, displayed in real-time.",
+    description: "Read the estimated delay in minutes and check which model returned it. The estimates do not include a calibrated confidence interval.",
   },
 ];
 

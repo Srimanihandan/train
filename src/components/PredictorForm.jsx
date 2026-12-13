@@ -1,9 +1,11 @@
 import { useState } from "react";
 import axios from "axios";
+import model from "../preview-model.json";
+import { previewPrediction } from "../preview.mjs";
 import ResultCard from "./ResultCard.jsx";
 import styles from "./PredictorForm.module.css";
 
-const API_URL = import.meta.env.VITE_API_URL || "";
+const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -22,6 +24,8 @@ export default function PredictorForm() {
 
   function handleChange(e) {
     const { name, value } = e.target;
+    setError(null);
+    setResult(null);
     setForm((prev) => ({ ...prev, [name]: Number(value) }));
   }
 
@@ -32,13 +36,20 @@ export default function PredictorForm() {
     setResult(null);
 
     try {
-      const { data } = await axios.post(`${API_URL}/predict-delay`, form);
-      setResult(data);
+      if (import.meta.env.PROD && !API_URL) {
+        setResult(previewPrediction(form, model));
+        return;
+      }
+      const { data } = await axios.post(`${API_URL}/predict-delay`, form, { timeout: 6000 });
+      if (!Number.isFinite(data?.predicted_delay_min)) throw new Error("Invalid API response");
+      setResult({ ...data, confidence_note: "API estimate · uncertainty not calibrated" });
     } catch (err) {
-      const msg =
-        err.response?.data?.detail ||
-        "Unable to connect to the prediction API. Make sure the backend is running.";
-      setError(msg);
+      if (err.response?.status === 422 || err instanceof RangeError) {
+        setError("Check the hour, weekday, distance and previous delay.");
+      } else {
+        setError("The API is unavailable. Showing the smaller browser demo instead.");
+        setResult(previewPrediction(form, model));
+      }
     } finally {
       setLoading(false);
     }
@@ -61,7 +72,7 @@ export default function PredictorForm() {
             <p className={styles.formSubtitle}>Fill in your journey details below</p>
           </div>
 
-          <form onSubmit={handleSubmit} className={styles.form}>
+          <form aria-busy={loading} onSubmit={handleSubmit} className={styles.form}>
             <div className={styles.fieldGrid}>
               <div className={styles.field}>
                 <label className={styles.label} htmlFor="scheduled_hour">
@@ -77,7 +88,7 @@ export default function PredictorForm() {
                       <path d="M8 4.5V8l2.5 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                     </svg>
                   </span>
-                  <input
+                  <input disabled={loading}
                     id="scheduled_hour"
                     name="scheduled_hour"
                     type="number"
@@ -104,7 +115,7 @@ export default function PredictorForm() {
                       <path d="M5 2v2M11 2v2M2 7h12" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                     </svg>
                   </span>
-                  <select
+                  <select disabled={loading}
                     id="day_of_week"
                     name="day_of_week"
                     value={form.day_of_week}
@@ -130,7 +141,7 @@ export default function PredictorForm() {
                       <circle cx="8" cy="8" r="2.5" stroke="currentColor" strokeWidth="1.2" />
                     </svg>
                   </span>
-                  <input
+                  <input disabled={loading}
                     id="distance_km"
                     name="distance_km"
                     type="number"
@@ -159,7 +170,7 @@ export default function PredictorForm() {
                       <path d="M4 13l-2 2M12 13l2 2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                     </svg>
                   </span>
-                  <input
+                  <input disabled={loading}
                     id="previous_delay_min"
                     name="previous_delay_min"
                     type="number"
@@ -202,7 +213,7 @@ export default function PredictorForm() {
           </form>
         </div>
 
-        <div className={styles.resultWrap}>
+        <div className={styles.resultWrap} aria-live="polite">
           {error && (
             <div className={styles.errorCard}>
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">

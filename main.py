@@ -2,10 +2,18 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import joblib
-import numpy as np
+import pandas as pd
+from contextlib import asynccontextmanager
+from train_model import FEATURE_COLS, is_peak_hour as peak_flag
 import os
 
-app = FastAPI(title="Train Delay Predictor API", version="1.0.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    load_model()
+    yield
+
+
+app = FastAPI(title="Train Delay Predictor API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -19,21 +27,21 @@ app.add_middleware(
 MODEL_PATH = "model/train_delay_model.pkl"
 model = None
 
-@app.on_event("startup")
 def load_model():
     global model
     if os.path.exists(MODEL_PATH):
         model = joblib.load(MODEL_PATH)
         print("Model loaded successfully.")
     else:
+        model = None
         print("WARNING: No model file found. Run train_model.py first.")
 
 
 class DelayRequest(BaseModel):
     scheduled_hour: int = Field(..., ge=0, le=23, description="Scheduled departure hour (0-23)")
     day_of_week: int = Field(..., ge=0, le=6, description="Day of week (0=Mon, 6=Sun)")
-    distance_km: float = Field(..., gt=0, description="Route distance in km")
-    previous_delay_min: float = Field(..., ge=0, description="Previous train's delay in minutes")
+    distance_km: float = Field(..., gt=0, allow_inf_nan=False, description="Route distance in km")
+    previous_delay_min: float = Field(..., ge=0, allow_inf_nan=False, description="Previous train's delay in minutes")
 
 
 class DelayResponse(BaseModel):
@@ -43,21 +51,14 @@ class DelayResponse(BaseModel):
 
 
 def is_peak_hour(hour: int) -> bool:
-    return hour in range(7, 10) or hour in range(17, 20)
+    return bool(peak_flag(hour))
 
 
-def engineer_features(req: DelayRequest) -> np.ndarray:
-    peak = int(is_peak_hour(req.scheduled_hour))
-    is_weekend = int(req.day_of_week >= 5)
-    # Feature order: previous_delay, distance_km, scheduled_hour, day_of_week, is_peak_hour, is_weekend
-    return np.array([[
-        req.previous_delay_min,
-        req.distance_km,
-        req.scheduled_hour,
-        req.day_of_week,
-        peak,
-        is_weekend,
-    ]])
+def engineer_features(req: DelayRequest) -> pd.DataFrame:
+    row = req.model_dump()
+    row["is_peak_hour"] = peak_flag(req.scheduled_hour)
+    row["is_weekend"] = int(req.day_of_week >= 5)
+    return pd.DataFrame([row], columns=FEATURE_COLS)
 
 
 @app.get("/")
@@ -80,7 +81,7 @@ def predict_delay(req: DelayRequest):
     predicted_delay = max(0.0, round(float(prediction), 1))
 
     peak = is_peak_hour(req.scheduled_hour)
-    note = "High confidence" if req.previous_delay_min > 0 else "Based on route & time patterns"
+    note = "Model estimate · uncertainty not calibrated"
 
     return DelayResponse(
         predicted_delay_min=predicted_delay,

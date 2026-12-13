@@ -4,6 +4,18 @@ Estimate a train's delay in minutes from its departure hour, day of the week, ro
 
 **Data limitation** — The default training run generates 5,000 synthetic journeys. This demonstrates how the model and API work together. It does not establish accuracy on real trains.
 
+## Two separate evaluations
+
+[The station study](docs/station-study.md) compares adjacent station averages in 42 historical Indian train files. It uses 1,437 stop pairs and includes source attribution, code and a worked check. The data lacks individual-trip features, so those results are separate from the synthetic benchmark below.
+
+[The synthetic benchmark](benchmark.py) uses a fixed seed of 42 and the same 4,000 training and 1,000 holdout rows for all three methods. Run `python benchmark.py` to repeat it. Reference results used scikit-learn 1.8.0. The pinned API dependencies can produce slightly different scores.
+
+| Method | Mean absolute error on simulated trips | R² |
+| --- | ---: | ---: |
+| Training-set median | 3.189 min | — |
+| Browser preview, 8 trees | 2.362 min | 0.4567 |
+| Python API, 200 trees | 2.307 min | 0.4636 |
+
 ## Run the API
 
 Both the Python service and the Vite app live at the repository root. From that directory, create a virtual environment with Python 3.11 or 3.12.
@@ -35,7 +47,7 @@ Open [the API explorer](http://localhost:8000/docs) and use `POST /predict-delay
 }
 ```
 
-Monday at 08:00 falls in the morning peak. Expect a nonnegative `predicted_delay_min` and `is_peak_hour` set to `true`. Changing the hour to `24` should return HTTP 422. The `confidence_note` is a rule-based message, not a calibrated probability.
+Monday at 08:00 falls in the morning peak. Expect a nonnegative `predicted_delay_min` and `is_peak_hour` set to `true`. Changing the hour to `24` should return HTTP 422. The `confidence_note` field discloses that uncertainty is uncalibrated.
 
 ## Run the interface
 
@@ -48,3 +60,9 @@ In a second terminal at the same repository root, run `npm ci` and `npm run dev`
 To use your own data, run `python train_model.py --data journeys.csv`. Supply the four fields from the example plus `actual_delay_min`. Hours run from 0 to 23 and weekdays from 0 (Monday) to 6 (Sunday).
 
 [Form](src/components/PredictorForm.jsx) · [API and validation](main.py) · [Training](train_model.py) · [Results](src/components/ResultCard.jsx)
+
+## Browser demo and tests
+
+A static production build without an API URL uses the [small exported forest](src/preview-model.json) directly in the browser. The development server uses FastAPI. When a configured API is unreachable the interface labels the fallback. Regenerate the preview only with `python benchmark.py --export-preview` and check both reference predictions before committing the model.
+
+Run `python -m pip install httpx==0.27.2` after the Python requirements, then `python -m unittest discover -s tests -v` and `npm test` with Node.js 24. [GitHub Actions](https://github.com/Srimanihandan/train/actions/workflows/verify.yml) tests the API, builds the UI and submits a prediction in headless Chrome.

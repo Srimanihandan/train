@@ -84,7 +84,7 @@ export default function ResultCard({ result }) {
       </div>
 
       <p className={styles.disclaimer}>
-        Estimate based on Random Forest model trained on historical and synthetic data.
+        {result.preview ? "This browser estimate uses synthetic journeys." : "The default API model uses synthetic journeys."} Check official timetables before travelling.
       </p>
     </div>
   );
