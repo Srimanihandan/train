@@ -12,6 +12,16 @@ SAMPLE = dict(scheduled_hour=8, day_of_week=0, distance_km=200, previous_delay_m
 
 
 class PredictionTests(unittest.TestCase):
+    def test_landing_page_keeps_the_json_contract(self):
+        with TestClient(main.app) as client:
+            self.assertEqual(client.get('/').json(), {'message': 'Train Delay Predictor API is running.'})
+            page = client.get('/', headers={'Accept': 'text/html,application/xhtml+xml'})
+            self.assertEqual(page.status_code, 200)
+            self.assertEqual(page.headers['vary'], 'Accept')
+            self.assertIn('id="previous_delay_min"', page.text)
+            self.assertIn('function previewPrediction(', page.text)
+            self.assertNotIn('/* PREVIEW_', page.text)
+
     def test_peak_hour_boundaries(self):
         expected = {7, 8, 9, 17, 18, 19}
         self.assertEqual({h for h in range(24) if main.is_peak_hour(h)}, expected)

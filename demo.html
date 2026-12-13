@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Train delay predictor · Interactive demo</title>
+  <meta name="description" content="Explore how a small random forest estimates train delays using four inputs and simulated journeys.">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f8fc; color: #14233b; font: 1rem/1.55 system-ui, sans-serif; }
+    main { width: min(92%, 960px); margin: 0 auto; padding: clamp(1.4rem, 6vw, 5rem) 0; }
+    nav, footer { display: flex; gap: 1.1rem; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+    nav { padding-bottom: 1.2rem; border-bottom: 1px solid #ccd7e4; }
+    nav strong { display: flex; align-items: center; gap: .85rem; }
+    svg { color: #126458; width: 2rem; }
+    h1 { margin: 2.5rem 0 .6rem; font-size: clamp(2rem, 6vw, 3.8rem); line-height: 1.1; letter-spacing: -.055em; }
+    p { margin: 0; color: #435573; max-width: 62ch; }
+    a { color: #0e5f58; text-underline-offset: .25em; font-weight: 550; }
+    section { display: grid; grid-template-columns: 1.55fr 1fr; gap: 1rem; margin: 2rem 0; }
+    form, aside { padding: clamp(1.35rem, 3vw, 2.2rem); border-radius: 1rem; }
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; background: white; border: 1px solid #d5e0ec; }
+    label { font-size: .94rem; font-weight: 600; min-width: 0; }
+    input, select, button { font: inherit; font-size: 1rem; padding: .8rem; border: 1px solid #adbed3; border-radius: .5rem; }
+    input, select { width: 100%; display: block; margin-top: .45rem; color: #14233b; background: white; }
+    :focus-visible { outline: 3px solid #316ac4; outline-offset: 3px; }
+    button { background: #116554; color: white; font-weight: bold; cursor: pointer; border-color: transparent; }
+    button:hover { background: #0a5045; }
+    button[type=reset] { background: #e7eff6; color: #233950; }
+    aside { background: #112e42; color: white; display: flex; flex-direction: column; justify-content: space-between; gap: 1.6rem; }
+    aside p { color: #c6dcec; }
+    #estimate { font-size: 1.45rem; line-height: 1.25; font-weight: 650; color: white; }
+    #number { font-size: 3.1rem; letter-spacing: -.04em; }
+    #note { color: #8fe6c9; font-weight: 600; }
+    footer { justify-content: flex-start; gap: .7rem 1.6rem; font-size: .95rem; }
+    @media (max-width: 760px) { section { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { form { grid-template-columns: 1fr; } h1 { margin-top: 1.6rem; } }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Project">
+      <strong>
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="6" y="3" width="20" height="21" rx="5"/><path d="M6 14h20M16 3v11M11 24l-5 6M21 24l5 6M9 28h14M10 19h3M19 19h3"/>
+        </svg>
+        Train delay predictor
+      </strong>
+      <a href="https://github.com/Srimanihandan/train">View source ↗</a>
+    </nav>
+    <h1>How late could the train be?</h1>
+    <p>Change the journey details to explore a model trained on synthetic trips. For travel decisions, check your railway’s live running status.</p>
+    <section aria-label="Try the model">
+      <form>
+        <label>Departure hour (0–23)
+          <input id="scheduled_hour" name="scheduled_hour" type="number" min="0" max="23" step="1" value="8" required>
+        </label>
+        <label>Departure day
+          <select id="day_of_week" name="day_of_week">
+            <option value="0">Monday</option><option value="1">Tuesday</option>
+            <option value="2">Wednesday</option><option value="3">Thursday</option>
+            <option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option>
+          </select>
+        </label>
+        <label>Route distance (km)
+          <input id="distance_km" name="distance_km" type="number" min="0.1" step="0.1" value="200" required>
+        </label>
+        <label>Prior train’s delay (min)
+          <input id="previous_delay_min" name="previous_delay_min" type="number" min="0" step="any" value="0" required>
+        </label>
+        <button type="submit" disabled>Predict Delay</button>
+        <button type="reset">Reset</button>
+        <noscript>Enable JavaScript to run the model in your browser.</noscript>
+      </form>
+      <aside aria-live="polite">
+        <p id="note">Browser demo · 8 trees</p>
+        <p id="estimate"><span id="number"></span><span id="unit">Ready to predict</span></p>
+        <p id="detail">Try a previous delay of 10 minutes, then change only the departure hour.</p>
+      </aside>
+    </section>
+    <footer>
+      <a href="https://github.com/Srimanihandan/train#two-separate-evaluations">Model comparison ↗</a>
+      <a href="https://github.com/Srimanihandan/train/blob/main/docs/station-study.md">Historical station study ↗</a>
+      <a href="/docs">API reference ↗</a>
+    </footer>
+  </main>
+  <script type="module">
+    /* PREVIEW_MODULE */
+    const model = /* PREVIEW_MODEL */;
+    const form = document.querySelector('form');
+    const value = document.querySelector('#number');
+    const unit = document.querySelector('#unit');
+    const detail = document.querySelector('#detail');
+    const sample = detail.textContent;
+
+    function clearEstimate() {
+      value.textContent = '';
+      unit.textContent = 'Ready to predict';
+      detail.textContent = sample;
+    }
+    form.addEventListener('reset', clearEstimate);
+    form.addEventListener('input', clearEstimate);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const inputs = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, Number(v)]));
+      const result = previewPrediction(inputs, model);
+      value.textContent = result.predicted_delay_min.toFixed(1);
+      unit.textContent = ' min';
+      detail.textContent = result.is_peak_hour ? 'The model treats this as a peak hour.' : 'The model treats this as an off-peak hour.';
+    });
+    form.querySelector('[type=submit]').disabled = false;
+  </script>
+</body>
+</html>

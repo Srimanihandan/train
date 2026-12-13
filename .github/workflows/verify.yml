@@ -40,3 +40,9 @@ jobs:
           trap 'kill $! 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173/ >/dev/null
           NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs
+      - name: Check browser predictions on the FastAPI landing page
+        run: |
+          python -m uvicorn main:app --host 127.0.0.1 --port 8000 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:8000/health >/dev/null
+          TEST_ORIGIN=http://127.0.0.1:8000 NODE_PATH="$RUNNER_TEMP/browser-test/node_modules" node tests/browser.cjs

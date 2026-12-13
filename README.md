@@ -4,6 +4,8 @@ Estimate a train's delay in minutes from its departure hour, day of the week, ro
 
 **Data limitation** — The default training run generates 5,000 synthetic journeys. This demonstrates how the model and API work together. It does not establish accuracy on real trains.
 
+[Try the browser demo](https://train-umber-ten.vercel.app). Keep the default Monday 08:00 departure and 200 km route. Enter 10 minutes for the previous train's delay to get a 10.2 minute estimate from the small browser model.
+
 ## Two separate evaluations
 
 [The station study](docs/station-study.md) compares adjacent station averages in 42 historical Indian train files. It uses 1,437 stop pairs and includes source attribution, code and a worked check. The data lacks individual-trip features, so those results are separate from the synthetic benchmark below.
@@ -63,6 +65,8 @@ To use your own data, run `python train_model.py --data journeys.csv`. Supply th
 
 ## Browser demo and tests
 
+When a browser requests the API root, FastAPI serves a [standalone form](demo.html). It includes the same preview code and eight trees as the React app, so the inputs stay in the browser. Requests using `Accept: application/json` or `*/*` still get the service status as JSON. The prediction endpoint remains separate.
+
 A static production build without an API URL uses the [small exported forest](src/preview-model.json) directly in the browser. The development server uses FastAPI. When a configured API is unreachable the interface labels the fallback. Regenerate the preview only with `python benchmark.py --export-preview` and check both reference predictions before committing the model.
 
-Run `python -m pip install httpx==0.27.2` after the Python requirements, then `python -m unittest discover -s tests -v` and `npm test` with Node.js 24. [GitHub Actions](https://github.com/Srimanihandan/train/actions/workflows/verify.yml) tests the API, builds the UI and submits a prediction in headless Chrome.
+Run `python -m pip install httpx==0.27.2` after the Python requirements, then `python -m unittest discover -s tests -v` and `npm test` with Node.js 24. [GitHub Actions](https://github.com/Srimanihandan/train/actions/workflows/verify.yml) tests the API, builds the UI and checks the same prediction in both versions of the form using headless Chrome.
